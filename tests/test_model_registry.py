@@ -371,7 +371,7 @@ def test_cloning_contract_components_cover_the_exact_graph_set() -> None:
     assert model["runtime"]["speed_supported"] is False
 
 
-def test_v1_0_registry_omits_inno_enroller_until_release_activation() -> None:
+def test_v1_0_registry_includes_inno_enroller() -> None:
     registry = load_registry()
     runtime = registry["models"]["v1.0"]["runtime"]
     release_catalog = json.loads(
@@ -383,13 +383,11 @@ def test_v1_0_registry_omits_inno_enroller_until_release_activation() -> None:
     assert [item["id"] for item in enrollers] == ["inno-v0.2"]
     assert enrollers[0]["model_component"] == "inno_voicepack"
     assert enrollers[0]["metadata_component"] == "inno_tuner"
-    assert "voice_enrollers" not in runtime
-    assert registry["models"]["v1.0"]["distributions"][0]["release_version"] == 4
+    assert runtime["voice_enrollers"] == enrollers
+    assert registry["models"]["v1.0"]["distributions"][0]["release_version"] == 5
     assert runtime["layout"] == "single-onnx-v1"
     assert runtime["default_voice"] == "af_heart"
     assert len(runtime["voices"]) == 61
-    for model in registry["models"].values():
-        assert "voice_enrollers" not in model["runtime"]
 
 
 def test_enroller_validation_rejects_duplicate_ids_and_unordered_durations(
@@ -483,7 +481,12 @@ def test_stale_release_does_not_skip_enroller_artifact_validation(
     model = registry["models"]["v1.0"]
     model["runtime"]["voice_enrollers"] = release["runtime"]["voice_enrollers"]
     distribution = model["distributions"][0]
-    assert release["release_version"] > distribution["release_version"]
+    distribution["release_version"] = release["release_version"] - 1
+    distribution["artifacts"] = [
+        artifact
+        for artifact in distribution["artifacts"]
+        if artifact.get("component") not in {"inno_voicepack", "inno_tuner"}
+    ]
 
     role = "model" if present_component == "inno_voicepack" else "metadata"
     artifact = {
