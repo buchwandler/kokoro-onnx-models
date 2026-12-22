@@ -19,6 +19,25 @@ def test_committed_registry_is_valid() -> None:
     registry = verify_registry()
     assert len(registry["models"]) == 21
 
+def test_non_router_runtime_accepts_release_language_codes(tmp_path: Path) -> None:
+    registry = load_registry()
+    model = registry["models"]["v1.0"]
+    model["runtime"]["language_codes"] = model["language_codes"]
+    registry_path = tmp_path / "models.json"
+    registry_path.write_text(json.dumps(registry), encoding="utf-8")
+
+    verify_registry(registry_path)
+
+
+def test_router_runtime_rejects_other_language_codes(tmp_path: Path) -> None:
+    registry = load_registry()
+    registry["models"]["akinvox-multispeaker-v1"]["runtime"]["language_codes"] = ["en"]
+    registry_path = tmp_path / "models.json"
+    registry_path.write_text(json.dumps(registry), encoding="utf-8")
+
+    with pytest.raises(RegistryError):
+        verify_registry(registry_path)
+
 
 def test_akinvox_multispeaker_is_runtime_active() -> None:
     registry = verify_registry()

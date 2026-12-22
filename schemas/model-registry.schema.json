@@ -75,7 +75,15 @@
         },
         "voice_mode": { "enum": ["static", "reference"] },
         "max_tokens": { "type": "integer", "minimum": 1 },
-        "language_codes": { "const": ["en", "de"] },
+        "language_codes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(?:-[a-z]{2,4})?$"
+          },
+          "uniqueItems": true
+        },
         "language_models": {
           "type": "object",
           "required": ["en", "de"],
