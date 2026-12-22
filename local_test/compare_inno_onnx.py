@@ -132,6 +132,7 @@ def _synthesis_pack_metrics(
     asset_dir: Path,
     text: str,
 ) -> dict[str, Any]:
+    import onnxruntime as ort
     from pykokoro import GenerationConfig, KokoroPipeline, PipelineConfig
     from pykokoro.tokenizer import TokenizerConfig
 
@@ -164,6 +165,9 @@ def _synthesis_pack_metrics(
             generation=GenerationConfig(lang="en-us", speed=1.0),
             return_trace=True,
         )
+        # Kokoro's decoder samples noise inside ONNX. Match the random streams
+        # across the two newly constructed sessions so this measures pack parity.
+        ort.set_seed(42)
         with KokoroPipeline(config) as pipeline:
             result = pipeline.run(
                 text,
