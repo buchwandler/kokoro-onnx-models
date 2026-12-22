@@ -453,7 +453,40 @@
             "locale": "en-GB",
             "language_label": "British English"
           }
-        }
+        },
+        "voice_mode": "static",
+        "language_codes": [
+          "en",
+          "es",
+          "fr",
+          "hi",
+          "it",
+          "ja",
+          "pt",
+          "zh"
+        ],
+        "voice_enrollers": [
+          {
+            "id": "inno-v0.2",
+            "kind": "kokoro-voicepack-tuner",
+            "input": "reference-audio",
+            "transcript_required": false,
+            "min_seconds": 3.0,
+            "recommended_seconds": 5.0,
+            "max_seconds": 30.0,
+            "output": {
+              "format": "kokoro-voicepack-v1",
+              "shape": [
+                510,
+                1,
+                256
+              ],
+              "dtype": "float32"
+            },
+            "model_component": "inno_voicepack",
+            "metadata_component": "inno_tuner"
+          }
+        ]
       },
       "onnx_contract": {
         "inputs": {
@@ -466,6 +499,19 @@
           "durations": "float32"
         },
         "max_tokens": 510,
+        "components": {
+          "inno_voicepack": {
+            "inputs": {
+              "fbank": "float32",
+              "tilt": "float32",
+              "head_stats": "float32",
+              "blend_weights": "float32"
+            },
+            "outputs": {
+              "voicepack": "float32"
+            }
+          }
+        },
         "timing": {
           "kind": "token-duration-v1",
           "output": "durations",
@@ -482,18 +528,18 @@
       "mirror_policy": "required",
       "distributions": [
         {
-          "id": "github-model-files-v1.0-timestamped-r4",
+          "id": "github-model-files-v1.0-timestamped-r5",
           "provider": "github-release",
           "transport": "https",
           "release_key": "v1.0",
-          "release_tag": "model-files-v1.0-timestamped-r4",
-          "release_version": 4,
+          "release_tag": "model-files-v1.0-timestamped-r5",
+          "release_version": 5,
           "runtime_ready": true,
           "artifacts": [
             {
               "id": "model-kokoro-v1.0",
               "role": "model",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/kokoro-v1.0.onnx",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/kokoro-v1.0.onnx",
               "local_name": "kokoro-v1.0.onnx",
               "format": "onnx",
               "size": 325532171,
@@ -503,7 +549,7 @@
             {
               "id": "model-kokoro-v1.0.fp16",
               "role": "model",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/kokoro-v1.0.fp16.onnx",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/kokoro-v1.0.fp16.onnx",
               "local_name": "kokoro-v1.0.fp16.onnx",
               "format": "onnx",
               "size": 163232776,
@@ -513,7 +559,7 @@
             {
               "id": "model-kokoro-v1.0.q8",
               "role": "model",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/kokoro-v1.0.q8.onnx",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/kokoro-v1.0.q8.onnx",
               "local_name": "kokoro-v1.0.q8.onnx",
               "format": "onnx",
               "size": 92361055,
@@ -523,7 +569,7 @@
             {
               "id": "model-kokoro-v1.0.q8f16",
               "role": "model",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/kokoro-v1.0.q8f16.onnx",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/kokoro-v1.0.q8f16.onnx",
               "local_name": "kokoro-v1.0.q8f16.onnx",
               "format": "onnx",
               "size": 86072942,
@@ -533,7 +579,7 @@
             {
               "id": "model-kokoro-v1.0.q4",
               "role": "model",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/kokoro-v1.0.q4.onnx",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/kokoro-v1.0.q4.onnx",
               "local_name": "kokoro-v1.0.q4.onnx",
               "format": "onnx",
               "size": 305215905,
@@ -543,7 +589,7 @@
             {
               "id": "model-kokoro-v1.0.q4f16",
               "role": "model",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/kokoro-v1.0.q4f16.onnx",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/kokoro-v1.0.q4f16.onnx",
               "local_name": "kokoro-v1.0.q4f16.onnx",
               "format": "onnx",
               "size": 154584426,
@@ -553,7 +599,7 @@
             {
               "id": "model-kokoro-v1.0.uint8",
               "role": "model",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/kokoro-v1.0.uint8.onnx",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/kokoro-v1.0.uint8.onnx",
               "local_name": "kokoro-v1.0.uint8.onnx",
               "format": "onnx",
               "size": 177464571,
@@ -563,7 +609,7 @@
             {
               "id": "model-kokoro-v1.0.uint8f16",
               "role": "model",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/kokoro-v1.0.uint8f16.onnx",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/kokoro-v1.0.uint8f16.onnx",
               "local_name": "kokoro-v1.0.uint8f16.onnx",
               "format": "onnx",
               "size": 114182909,
@@ -573,7 +619,7 @@
             {
               "id": "vocab-vocab-v1.0",
               "role": "vocab",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/vocab-v1.0.json",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/vocab-v1.0.json",
               "local_name": "vocab-v1.0.json",
               "format": "json",
               "size": 1385,
@@ -582,7 +628,7 @@
             {
               "id": "voices-voices-v1.0",
               "role": "voices",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/voices-v1.0.npz",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/voices-v1.0.npz",
               "local_name": "voices-v1.0.npz",
               "format": "numpy-npz",
               "size": 27633375,
@@ -660,11 +706,41 @@
             {
               "id": "metadata-source-assets",
               "role": "metadata",
-              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r4/source-assets.json",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/source-assets.json",
               "local_name": "source-assets.json",
               "format": "json",
               "size": 25267,
               "sha256": "55389162982141939bb0ddbe19044a18f421c5258ec93852e6700ca6875bbe27"
+            },
+            {
+              "id": "model-inno-voicepack-v0.2",
+              "role": "model",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/inno-voicepack-v0.2.onnx",
+              "local_name": "inno-voicepack-v0.2.onnx",
+              "format": "onnx",
+              "size": 38589878,
+              "sha256": "5f6ca23fc50fcb02e7c3342caad249d9fd678692b6af0670b9969b0d40077a69",
+              "component": "inno_voicepack"
+            },
+            {
+              "id": "metadata-inno-tuner-v0.2-numpy-npz",
+              "role": "metadata",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/inno-tuner-v0.2.npz",
+              "local_name": "inno-tuner-v0.2.npz",
+              "format": "numpy-npz",
+              "size": 4956,
+              "sha256": "f8d06e8f3036ef46e230d3ee85e6983bf646b0e68a09fc9a1d803f1d994d2668",
+              "component": "inno_tuner"
+            },
+            {
+              "id": "metadata-inno-tuner-v0.2-json",
+              "role": "metadata",
+              "url": "https://github.com/buchwandler/kokoro-onnx-models/releases/download/model-files-v1.0-timestamped-r5/inno-tuner-v0.2.json",
+              "local_name": "inno-tuner-v0.2.json",
+              "format": "json",
+              "size": 2237,
+              "sha256": "f859b5f6eac0236a94a8c2ef7f21059c15806f3723ef99aaf7cc5bccca24e188",
+              "component": "inno_tuner_config"
             }
           ],
           "provenance": {
