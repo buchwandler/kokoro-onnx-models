@@ -302,6 +302,13 @@ jobs:
               --output-root .local-test/compare \
               --synthesis \
               --asset-dir "dist/${{ needs.prepare.outputs.tag }}"
+      - name: Upload failed Inno comparison report
+        if: ${{ failure() && needs.prepare.outputs.kind == 'mirror' && needs.prepare.outputs.profile == 'v1.0' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: inno-comparison-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local-test/compare/en-inno-tuner-v0.2/report.json
+          if-no-files-found: ignore
       - name: Upload immutable candidate
         uses: actions/upload-artifact@v4
         with:

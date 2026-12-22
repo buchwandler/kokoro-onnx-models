@@ -352,6 +352,9 @@ def run(argv: list[str] | None = None) -> int:
             f"pack max {pack['max_abs_error']:.2e} mean {pack['mean_abs_error']:.2e} "
             f"cosine ({pack['cosine_timbre_half']:.6f}, {pack['cosine_predictor_half']:.6f})"
         )
+        for check in ("feature_parity", "voicepack", "synthesis"):
+            if check in case and not case[check]["within_tolerance"]:
+                print(f"  {check} failed: {json.dumps(case[check], sort_keys=True)}")
     print(f"{report['status']}: {report_path}")
     return 0 if report["status"] == "pass" else 1
 
