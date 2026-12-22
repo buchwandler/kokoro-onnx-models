@@ -48,15 +48,21 @@ PARITY_REPORT_FILENAME = "parity-report.json"
 
 ROWS, STYLE, HALF = 510, 256, 128
 VOICEPACK_FORMAT = "kokoro-voicepack-v1"
-GRAPH_INPUTS = ("fbank", "tilt", "head_stats", "blend_weights")
+GRAPH_INPUTS = ("fbank", "tilt", "head_stats", "blend_weights", "head_enabled")
 GRAPH_OUTPUT = "voicepack"
 
 TUNER_NPZ_FIELDS = (
+    "version",
+    "upstream_commit",
+    "checkpoint_sha256",
+    "blend_names",
     "blend_stats",
     "blend_grades",
     "blend_scale",
     "blend_gate",
     "grade_pen",
+    "tilt_mean",
+    "tilt_sd",
 )
 
 SR_ENC = 16000
@@ -707,6 +713,7 @@ def reference_features(
         "tilt": np.array([host_tilt(wav, sr)], dtype=np.float32),
         "head_stats": head[None],
         "blend_weights": blend_weight_vector(state.blend, z)[None],
+        "head_enabled": np.asarray([1.0], dtype=np.float32),
     }
 
 
@@ -731,13 +738,22 @@ def assemble_voicepack(
 # --------------------------------------------------------------------------
 
 
-def tuner_metadata_arrays(state: TunerState) -> dict[str, np.ndarray]:
+def tuner_metadata_arrays(
+    state: TunerState, spec: Mapping[str, Any]
+) -> dict[str, np.ndarray]:
+    checkpoint_sha256 = spec["source_files"]["model.safetensors"]["sha256"]
     return {
+        "version": np.asarray(state.version),
+        "upstream_commit": np.asarray(str(spec["code_revision"])),
+        "checkpoint_sha256": np.asarray(str(checkpoint_sha256)),
+        "blend_names": np.asarray(state.blend.names),
         "blend_stats": state.blend.stats.astype(np.float32),
         "blend_grades": state.blend.grades.astype(np.float32),
         "blend_scale": state.blend.scale.astype(np.float32),
         "blend_gate": np.asarray(state.blend.gate, dtype=np.float32),
         "grade_pen": np.asarray(state.blend.grade_pen, dtype=np.float32),
+        "tilt_mean": np.asarray(state.tilt_mean, dtype=np.float32),
+        "tilt_sd": np.asarray(state.tilt_sd, dtype=np.float32),
     }
 
 
@@ -773,7 +789,7 @@ def write_tuner_metadata(
 ) -> tuple[Path, Path]:
     npz_path = out_dir / TUNER_NPZ_FILENAME
     json_path = out_dir / TUNER_JSON_FILENAME
-    arrays = tuner_metadata_arrays(state)
+    arrays = tuner_metadata_arrays(state, spec)
     _require(set(arrays) == set(TUNER_NPZ_FIELDS), "Tuner metadata fields drifted")
     with npz_path.open("wb") as file:
         np.savez(file, **arrays)
@@ -788,6 +804,29 @@ def write_tuner_metadata(
         encoding="utf-8",
     )
     return npz_path, json_path
+
+def inno_graph_provenance(
+    state: TunerState, spec: Mapping[str, Any], metadata_path: Path
+) -> dict[str, str]:
+    return {
+        "inno_upstream_version": state.version,
+        "inno_upstream_commit": str(spec["code_revision"]),
+        "inno_checkpoint_sha256": str(
+            spec["source_files"]["model.safetensors"]["sha256"]
+        ),
+        "inno_metadata_sha256": sha256(metadata_path),
+        "inno_blend_names": ",".join(state.blend.names),
+    }
+
+
+def attach_inno_graph_provenance(
+    graph_path: Path, state: TunerState, spec: Mapping[str, Any], metadata_path: Path
+) -> None:
+    import onnx
+
+    graph = onnx.load(str(graph_path))
+    onnx.helper.set_model_props(graph, inno_graph_provenance(state, spec, metadata_path))
+    onnx.save(graph, str(graph_path))
 
 
 def enroller_metadata() -> dict[str, Any]:
@@ -872,8 +911,8 @@ def synthetic_reference_clips() -> list[tuple[str, np.ndarray]]:
 def build_voicepack_module(state: TunerState) -> Any:
     """Reconstruct SpeakerEncoder + style head + blend/prosody path in torch."""
     import torch
-    import torch.nn as nn
-    import torch.nn.functional as functional
+    from torch import nn
+    from torch.nn import functional
 
     class Block(nn.Module):
         def __init__(self, cin: int, channels: int, stride: int = 1) -> None:
@@ -947,7 +986,12 @@ def build_voicepack_module(state: TunerState) -> Any:
             )
 
         def forward(
-            self, fbank: Any, tilt: Any, head_stats: Any, blend_weights: Any
+            self,
+            fbank: Any,
+            tilt: Any,
+            head_stats: Any,
+            blend_weights: Any,
+            head_enabled: Any,
         ) -> Any:
             embedding = functional.normalize(self.proj(self.encoder(fbank)), dim=-1)
             z_tilt = (tilt - self.tilt_norm[0]) / self.tilt_norm[1]
@@ -957,6 +1001,7 @@ def build_voicepack_module(state: TunerState) -> Any:
                 torch.cat([z_head, torch.ones_like(z_head[:, :1])], 1)
                 @ self.head_weight
             )
+            delta = delta * head_enabled[:, None]
             predictor = torch.einsum("bv,vhp->bhp", blend_weights, self.blend_rows)
             predictor = predictor + delta[:, None, :]
             timbre = style[:, None, :HALF].expand(-1, ROWS, -1)
@@ -1019,6 +1064,7 @@ def export_bundle(
                 torch.from_numpy(features["tilt"]),
                 torch.from_numpy(features["head_stats"]),
                 torch.from_numpy(features["blend_weights"]),
+                torch.from_numpy(features["head_enabled"]),
             )
         expected = pack.numpy().astype(np.float32)
         _require(
@@ -1042,6 +1088,9 @@ def export_bundle(
             dynamo=False,
         )
 
+    metadata_path, _ = write_tuner_metadata(state, target, spec)
+    attach_inno_graph_provenance(graph_path, state, spec, metadata_path)
+
     parity_cases = []
     if run_checker:
         import onnx
@@ -1063,7 +1112,6 @@ def export_bundle(
             )
             fixtures[f"{name}.voicepack_onnx"] = actual.astype(np.float32)
 
-    write_tuner_metadata(state, target, spec)
     fixtures_path = target / PARITY_FIXTURES_FILENAME
     with fixtures_path.open("wb") as file:
         np.savez(file, **fixtures)
@@ -1075,6 +1123,7 @@ def export_bundle(
             "tilt": "float32 [1]",
             "head_stats": "float32 [1, 2]",
             "blend_weights": "float32 [1, packs]",
+            "head_enabled": "float32 [1]",
         },
         "output": {"voicepack": f"float32 [{ROWS}, 1, {STYLE}]"},
         "cases": parity_cases,

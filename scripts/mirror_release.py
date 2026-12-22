@@ -536,7 +536,7 @@ def _write_release_notes(out: Path, manifest: dict[str, Any]) -> None:
         f"- Model qualities: {', '.join(qualities) or 'unspecified'}",
         f"- Voices: {len(runtime['voices'])} ({', '.join(runtime['voices'])})",
         f"- Source: {manifest['source']['repository']} @ {manifest['source']['revision']}",
-        f"- License: {manifest['license']}",
+        f"- {'Base model license' if runtime.get('voice_enrollers') else 'License'}: {manifest['license']}",
         f"- SHA-256: recorded for {len(manifest['assets'])} assets",
     ]
     enrollers = runtime.get("voice_enrollers") or []
@@ -545,8 +545,9 @@ def _write_release_notes(out: Path, manifest: dict[str, Any]) -> None:
             "- Voice enrollers: " + ", ".join(str(item["id"]) for item in enrollers)
         )
         lines.append(
-            "- Tuner licensing: Apache-2.0 code and adapter with CC-BY-SA-3.0 "
-            "speaker encoder weights; see MODEL_LICENSES.md"
+            "- Tuner licensing and credits: Inno code/adapter and WeSpeaker code Apache-2.0; "
+            "VoxCeleb initialization CC BY 4.0; UniSpeech-SAT speaker-encoder weights CC BY-SA 3.0. "
+            "Training-data and sample credits are in MODEL_LICENSES.md"
         )
     (out / "release-notes.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

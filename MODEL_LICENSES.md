@@ -75,6 +75,18 @@ Apache-2.0; it combines several upstream components under their own terms:
 | VoxCeleb-trained ResNet34-LM initialization                        | VoxCeleb-derived ResNet34-LM weights                              | CC BY 4.0           |
 | UniSpeech-SAT teacher/derived speaker encoder weights (`enc.*`)    | distilled from `microsoft/unispeech-sat-base-plus-sv`             | CC BY-SA 3.0        |
 
+
+### Upstream model-card licenses and credits
+
+The Inno v0.2 model card's [Licenses and credits](https://huggingface.co/remsky/kokoro-inno-clone-tuner#licenses-and-credits) section records the following terms and provenance for this pinned tuner:
+
+- Adapter weights and code are Apache-2.0, except for the baked speaker encoder (`enc.*` in `model.safetensors`), which is CC BY-SA 3.0.
+- It is built on [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache-2.0.
+- The speaker encoder is a WeSpeaker ResNet34. The code is Apache-2.0, the VoxCeleb-trained ResNet34-LM initialization is CC BY 4.0, and the distilled UniSpeech-SAT speaker-encoder weights are CC BY-SA 3.0.
+- Training data credits: LibriTTS-R, CC BY 4.0; VoxPopuli, CC0; Emilia-YODAS English, CC BY 4.0. The model card says no training audio is redistributed beyond its samples.
+- Sample-reference credits in the model card: Amelia Earhart, Library of Congress; Jane Goodall, BBC Woman's Hour, CC BY 3.0; Vincent Price, public-domain recording.
+
+The local candidate contains the Inno ONNX graph and metadata, not the upstream model card's sample recordings or training audio. The project maintainer accepts use of the CC BY-SA 3.0 speaker-encoder weights. Preserve the applicable license terms and attribution; this acceptance does not relicense other components.
 Boundary rules for this release:
 
 - `model.safetensors` and `config.json` are build-time inputs only. The
@@ -83,8 +95,7 @@ Boundary rules for this release:
 - The baked speaker encoder weights make the tuner more restrictive than the
   seven pre-generated Remsky voice assets; do not relicense them under the
   top-level Apache-2.0 declaration.
-- The CC BY-SA 3.0 speaker encoder requires an explicit maintainer license
-  review before the tuner is redistributed.
+- Project decision: the project maintainer accepts use of the CC BY-SA 3.0 speaker-encoder weights. Preserve the applicable license terms and attribution; this does not relicense other components.
 - Record the exact source revisions and per-file SHA-256 values in
   `bundle.json`, `release-manifest.json` and the release notes.
 

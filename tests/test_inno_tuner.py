@@ -260,11 +260,20 @@ def test_tuner_metadata_is_pickle_free_with_json_sidecar(tmp_path: Path) -> None
     assert json_path.name == "inno-tuner-v0.2.json"
     with np.load(npz_path, allow_pickle=False) as archive:
         assert set(archive.files) == set(inno.TUNER_NPZ_FIELDS)
+        assert archive["blend_names"].tolist() == ["pack0", "pack1", "pack2", "pack3"]
         assert archive["blend_stats"].shape == (4, 3)
         assert archive["blend_grades"].shape == (4,)
         assert archive["blend_scale"].shape == (3,)
         assert float(archive["blend_gate"]) == 4.0
         assert float(archive["grade_pen"]) == 1.0
+        assert archive["version"].item() == "0.2.0"
+        assert archive["upstream_commit"].item() == AUGMENTATION["code_revision"]
+        assert archive["checkpoint_sha256"].item() == (
+            AUGMENTATION["source_files"]["model.safetensors"]["sha256"]
+        )
+        assert float(archive["tilt_mean"]) == pytest.approx(-7.8)
+        assert float(archive["tilt_sd"]) == pytest.approx(1.8)
+
     document = json.loads(json_path.read_text(encoding="utf-8"))
     assert document["blend_names"] == ["pack0", "pack1", "pack2", "pack3"]
     assert document["version"] == "0.2.0"
@@ -276,6 +285,24 @@ def test_tuner_metadata_is_pickle_free_with_json_sidecar(tmp_path: Path) -> None
     }
     assert document["source"] == inno.pinned_sources(AUGMENTATION)
 
+
+
+
+def test_inno_graph_provenance_matches_tuner_metadata(tmp_path: Path) -> None:
+    state = inno.load_tuner_state(_state_fixture(tmp_path / "model.safetensors"))
+    metadata_path, _ = inno.write_tuner_metadata(state, tmp_path, AUGMENTATION)
+
+    provenance = inno.inno_graph_provenance(state, AUGMENTATION, metadata_path)
+
+    assert provenance == {
+        "inno_upstream_version": "0.2.0",
+        "inno_upstream_commit": AUGMENTATION["code_revision"],
+        "inno_checkpoint_sha256": (
+            AUGMENTATION["source_files"]["model.safetensors"]["sha256"]
+        ),
+        "inno_metadata_sha256": inno.sha256(metadata_path),
+        "inno_blend_names": "pack0,pack1,pack2,pack3",
+    }
 
 def test_enroller_metadata_declares_the_documented_contract() -> None:
     assert inno.enroller_metadata() == {

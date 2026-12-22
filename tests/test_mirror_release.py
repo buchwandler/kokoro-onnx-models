@@ -616,7 +616,10 @@ def test_main_appends_augmentation_assets_and_enrollers(
     assert manifest["provenance"]["augmentations"][0]["id"] == "inno-v0.2"
     notes = (output / "release-notes.md").read_text(encoding="utf-8")
     assert "Voice enrollers: inno-v0.2" in notes
-    assert "CC-BY-SA-3.0" in notes
+    assert "Base model license: Apache-2.0" in notes
+    assert "VoxCeleb initialization CC BY 4.0" in notes
+    assert "UniSpeech-SAT speaker-encoder weights CC BY-SA 3.0" in notes
+    assert "Training-data and sample credits are in MODEL_LICENSES.md" in notes
     checksums = (output / "SHA256SUMS").read_text(encoding="utf-8")
     assert "inno-voicepack-v0.2.onnx" in checksums
 
