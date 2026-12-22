@@ -101,6 +101,13 @@ jobs:
           repository: buchwandler/pykokoro
           path: pykokoro
           fetch-depth: 1
+      - name: Checkout PyKokoro with legacy pipeline API
+        if: ${{ needs.prepare.outputs.kind == 'mirror' && needs.prepare.outputs.profile == 'v1.0' }}
+        uses: actions/checkout@v4
+        with:
+          repository: buchwandler/pykokoro
+          ref: 219229ec6980cbedd0f141e44468f290a2e75476
+          path: pykokoro-legacy
       - uses: actions/checkout@v4
         with:
           repository: buchwandler/onnxvoice
@@ -241,9 +248,9 @@ jobs:
       - name: Kokoro v1.0 pykokoro consumer gate
         if: ${{ needs.prepare.outputs.kind == 'mirror' && needs.prepare.outputs.profile == 'v1.0' }}
         run: |
-          PYTHONPATH="$GITHUB_WORKSPACE/pykokoro" \
+          PYTHONPATH="$GITHUB_WORKSPACE/pykokoro-legacy" \
           uv run \
-            --project pykokoro \
+            --project pykokoro-legacy \
             --extra cpu \
             --with 'kokorog2p[ja,zh]>=0.9.5,<1.0' \
             python local_test/smoke_v1_0.py \
@@ -283,9 +290,9 @@ jobs:
       - name: Inno enrollment and staged PyKokoro synthesis gate
         if: ${{ needs.prepare.outputs.kind == 'mirror' && needs.prepare.outputs.profile == 'v1.0' }}
         run: |
-          PYTHONPATH="$GITHUB_WORKSPACE/pykokoro" \
+          PYTHONPATH="$GITHUB_WORKSPACE/pykokoro-legacy" \
           uv run \
-            --project pykokoro \
+            --project pykokoro-legacy \
             --extra cpu \
             --with 'kokorog2p>=0.9.5,<1.0' \
             --with scipy --with soundfile --with safetensors --with praat-parselmouth --with torch \
