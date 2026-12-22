@@ -295,7 +295,7 @@ jobs:
             --project pykokoro-legacy \
             --extra cpu \
             --with 'kokorog2p>=0.9.5,<1.0' \
-            --with scipy --with soundfile --with safetensors --with praat-parselmouth --with torch \
+            --with 'huggingface-hub>=0.27' --with scipy --with soundfile --with safetensors --with praat-parselmouth --with torch \
             python local_test/compare_inno_onnx.py \
               --build-root build \
               --cache-root build/.cache-inno-tuner \
